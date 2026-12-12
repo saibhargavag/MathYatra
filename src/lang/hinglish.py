@@ -67,7 +67,7 @@ def conv(s):
         if w in TERM: out[i]=TERM[w]
     return ''.join(out)
 if __name__=='__main__':
-    src=json.load(open('tr_hi_pure.json',encoding='utf-8'));json.dump({h:conv(s) for h,s in src.items()},open('tr_hi.json','w',encoding='utf-8'),ensure_ascii=False,indent=0)
+    src=json.load(open('tr_hi_pure.json',encoding='utf-8'));out={h:conv(s) for h,s in src.items()};out.update(json.load(open('tr_hi_direct.json',encoding='utf-8')));json.dump(out,open('tr_hi.json','w',encoding='utf-8'),ensure_ascii=False,indent=0)
     import random;ks=list(src);random.seed(4)
     for h in random.sample(ks,int(sys.argv[1]) if len(sys.argv)>1 else 6):print(conv(src[h]),'\n')
     print(sorted(set(LOG)))
