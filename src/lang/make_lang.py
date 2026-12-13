@@ -19,7 +19,12 @@ else:
     s = Synthesizer(tts_checkpoint=os.path.join(base, 'best_model.pth'), tts_config_path=cfg, tts_speakers_file=os.path.join(base, 'speakers.pth'),
                     vocoder_checkpoint=os.path.join(INDIC_DIR, lang, 'hifigan', 'best_model.pth'), vocoder_config=os.path.join(INDIC_DIR, lang, 'hifigan', 'config.json'), use_cuda=False)
     voice = sys.argv[2] if len(sys.argv) > 2 else 'female'
-    synth = lambda t: (s.tts(t, speaker_name=voice), s.output_sample_rate)
+    s.tts_model.length_scale = 1.06   # a little slower than the model's default
+    def synth(t):                     # one sentence at a time, with a short breath between sentences
+        out = []
+        for part in [p.strip() for p in re.split(r'(?<=[.!?])\s+', t) if p.strip()]:
+            out += list(s.tts(part, speaker_name=voice, split_sentences=False)) + [0.0] * int(s.output_sample_rate * 0.32)
+        return out, s.output_sample_rate
 t0 = time.time(); n = 0
 for h, text in tr.items():
     mp3 = os.path.join(out, h + '.mp3')
