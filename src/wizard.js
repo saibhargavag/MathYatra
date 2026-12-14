@@ -109,6 +109,11 @@ if(typeof document!='undefined'){const st=document.createElement('style');st.tex
 .f-gate{margin:10px 0 0;padding:12px 14px;border:2.5px solid var(--ink);border-radius:14px;background:#FFF6D6;font-weight:700}
 .f-gate p{margin:0 0 8px;max-width:none}.f-gate .q-ch{margin:0}
 .f-stars{font-weight:800;color:#B26B00;margin-left:6px}
+.f-fin .f-fa{margin:10px 0 0;padding:10px 12px;background:#fff;border:2px solid var(--ink);border-radius:10px;font-weight:600}
+.f-fin .f-fa.ok{border-color:var(--ok);box-shadow:inset 5px 0 0 var(--ok)}
+.f-fin .f-ft{margin:8px 0 0;font-weight:600;font-size:.92rem;color:var(--mute)}
+.f-fin button.no{text-decoration:line-through;opacity:.55}
+.f-fin button.ok,.f-fin button.ok:disabled{background:var(--ok);color:#fff;opacity:1}
 @media (prefers-reduced-motion:reduce){.prof,.prof svg{transition:none}.prof .p-arm,.prof .p-body,.p-lid,.prof.cheer,.prof.nope,.pstar,.ptpop}
 @media (prefers-reduced-motion:reduce){.board .chalk{clip-path:none}}
 `;document.head.appendChild(st)}
@@ -160,8 +165,9 @@ function film(host,scenes,wapi){
   let i=0,playing=false,tm,tok=0,ptk=0,ready=false,gateRes=null,stars=0,taps=0,lastTap=-9,pendingTap=-1,target=null;const seenP={},seenT={},lid=CUR_LESSON;
   const fid='f'+(++uid),sndTxt=()=>soundOn?'Voice: on':'Voice: off',fxTxt=()=>VO.fx?'Sounds: on':'Sounds: off';
   let pr=lid&&PRED[lid]?PRED[lid]:null;if(pr){const at=pr[0]=='K'?scenes.findIndex(s=>/^Here comes the clever part/.test(s[1])):pr[0];pr=at>0&&at<scenes.length?{at,q:pr[1],a:pr[2]}:null}
-  host.innerHTML=`<div class="board" aria-live="polite"></div><div class="bubble">${PI_SVG}<p></p></div><p class="f-look" aria-live="polite"></p><div class="f-gate" hidden aria-live="polite"></div><div class="f-bar"><i></i></div><div class="f-ctl"><button class="btn" data-f="play">Play and listen</button><button class="btn ghost" data-f="prev">Back</button><button class="btn ghost" data-f="next">Next step</button><button class="btn ghost" data-f="snd" aria-pressed="${soundOn}">${sndTxt()}</button><button class="btn ghost" data-f="fx" aria-pressed="${VO.fx}">${fxTxt()}</button><span class="f-n"></span><span class="f-stars" hidden></span></div>${VO.l!='en'&&AUDL[VO.l]?`<p class="f-lang">${scenes.every(s=>AUDL[VO.l].c[fnv(s[1])])?`The teacher speaks ${LNAME[VO.l]} in this clip. The words on screen stay in English.`:`This clip is not recorded in ${LNAME[VO.l]} yet, so the teacher speaks English here.`}</p>`:''}<div class="f-set"><label for="${fid}r">Teacher's speed<select id="${fid}r" data-set="r">${[[.7,'Very slow'],[.8,'Slow'],[.9,'Gentle'],[1,'Normal'],[1.15,'Fast']].map(x=>`<option value="${x[0]}" ${x[0]==VO.r?'selected':''}>${x[1]}</option>`).join('')}</select></label></div>`;
-  const bd=$('.board',host),say=$('.bubble p',host),bar=$('.f-bar i',host),pb=$('[data-f=play]',host),fn=$('.f-n',host),look=$('.f-look',host),gate=$('.f-gate',host),sc=$('.f-stars',host),last=scenes.length-1;
+  host.innerHTML=`<div class="board" aria-live="polite"></div><div class="bubble">${PI_SVG}<p></p></div><p class="f-look" aria-live="polite"></p><div class="f-gate" hidden aria-live="polite"></div><div class="f-gate f-fin" hidden aria-live="polite"></div><div class="f-bar"><i></i></div><div class="f-ctl"><button class="btn" data-f="play">Play and listen</button><button class="btn ghost" data-f="prev">Back</button><button class="btn ghost" data-f="next">Next step</button><button class="btn ghost" data-f="snd" aria-pressed="${soundOn}">${sndTxt()}</button><button class="btn ghost" data-f="fx" aria-pressed="${VO.fx}">${fxTxt()}</button><span class="f-n"></span><span class="f-stars" hidden></span></div>${VO.l!='en'&&AUDL[VO.l]?`<p class="f-lang">${scenes.every(s=>AUDL[VO.l].c[fnv(s[1])])?`The teacher speaks ${LNAME[VO.l]} in this clip. The words on screen stay in English.`:`This clip is not recorded in ${LNAME[VO.l]} yet, so the teacher speaks English here.`}</p>`:''}<div class="f-set"><label for="${fid}r">Teacher's speed<select id="${fid}r" data-set="r">${[[.7,'Very slow'],[.8,'Slow'],[.9,'Gentle'],[1,'Normal'],[1.15,'Fast']].map(x=>`<option value="${x[0]}" ${x[0]==VO.r?'selected':''}>${x[1]}</option>`).join('')}</select></label></div>`;
+  const bd=$('.board',host),say=$('.bubble p',host),bar=$('.f-bar i',host),pb=$('[data-f=play]',host),fn=$('.f-n',host),look=$('.f-look',host),gate=$('.f-gate',host),fine=$('.f-fin',host),sc=$('.f-stars',host),last=scenes.length-1;
+  const fin=lid&&typeof FINALE!='undefined'&&FINALE[lid]?FINALE[lid]:null;let finDone=false,finStar=false;
   const box=()=>host.closest('.theatre')||host.closest('section')||app,stageOf=()=>$$('.w-stage',box()).find(x=>!host.contains(x));
   let prof=null;const PW=112,PH=99,HY=42;
   const profEl=()=>{const b=box();if(prof&&prof.isConnected&&prof.parentElement==b)return prof;if(prof)prof.remove();b.style.position='relative';prof=document.createElement('div');prof.className='prof still flip';prof.innerHTML=profSvg();b.appendChild(prof);return prof};
@@ -196,7 +202,7 @@ function film(host,scenes,wapi){
     const ls=scenes.slice(from,i+1).map(s=>s[0].replace('~','')).filter(x=>x),fresh=!!scenes[i][0].replace('~','');
     bd.innerHTML=ls.map((x,j)=>`<div class="${j==ls.length-1?'now':''}"><span class="${j==ls.length-1&&fresh&&ready?'chalk':''}">${x}</span></div>`).join('');
     const sents=scenes[i][1].split(/(?<=[.!?])\s+/).filter(x=>x);say.innerHTML=sents.map(x=>`<span>${x.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`).join(' ');bar.style.width=(i+1)/scenes.length*100+'%';fn.textContent=`Step ${i+1} of ${scenes.length}`;target=null;pendingTap=-1;
-    $('[data-f=next]',host).disabled=i>=last;$('[data-f=prev]',host).disabled=i<=0;tell(i>=last&&ready?'That is the end of this clip. Play with the picture, then press the green Next button below.':'');
+    $('[data-f=next]',host).disabled=i>=last;$('[data-f=prev]',host).disabled=i<=0;tell(i>=last&&ready?(fin?(finDone?FIN_AFTER:''):'That is the end of this clip. Play with the picture, then press the green Next button below.'):'');if(i<last)finHide();
     const stage=stageOf(),hasSet=scenes[i][2]&&wapi,before=hasSet&&stage&&ready?ptLeaves(stage).map(e=>e.outerHTML):null;
     if(hasSet)wapi.set(scenes[i][2]);
     if(!ready){rest(true);return}
@@ -216,6 +222,20 @@ function film(host,scenes,wapi){
         target={l:nb.left-R.left,t:nb.top-R.top,r:nb.right-R.left,b:nb.bottom-R.top};if(lid&&taps<2&&i-lastTap>=2&&i>=1&&i<last&&!seenT[i])pendingTap=i};
       plan.forEach(p=>setTimeout(()=>{if(my!=ptk||!host.isConnected)return;$$('span',say).forEach((x,j)=>x.classList.toggle('cur',j==p.j));const key=p.tg=='line'?'line':p.tg.whole?'whole':p.tg.els;if(key===cur||(Array.isArray(key)&&Array.isArray(cur)&&key.length==cur.length&&key.every((e,q)=>e==cur[q])))return;cur=key;goT(p.tg)},p.tg!='line'?Math.max(p.at,wEnd):p.at));
       setTimeout(()=>{if(my==ptk&&host.isConnected)$$('span',say).forEach(x=>x.classList.remove('cur'))},D+300)},100)};
+  /* the closing question: asked when the last step has been spoken, checked, and always answered */
+  const FIN_AFTER='That is the end of this clip. Play with the picture, then press the green Next button below.';
+  const finHide=()=>{fine.hidden=true;fine.innerHTML=''};
+  const finOpen=quiet=>{if(!fin||i<last||!fine.hidden||!host.isConnected)return;finDone=false;const n=fin[1].length,ord=fin[1].map((_,j)=>j);for(let j=n-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[ord[j],ord[k]]=[ord[k],ord[j]]}
+    fine.innerHTML=`<p><b>Your turn!</b> ${fin[0]}</p><div class="q-ch">${ord.map(j=>`<button class="btn ghost" data-e="${j}">${fin[1][j]}</button>`).join('')}<button class="btn ghost" data-e="show">Show me the answer</button></div><p class="f-ft">You can try it on the picture first. Then choose your answer and I will check it.</p><p class="f-fa" hidden></p>`;
+    fine.hidden=false;tell('');if(!quiet)fxPlay('ask');mood('think');rest();if(fine.scrollIntoView)fine.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+  const finShow=(head,ok)=>{finDone=true;$$('button',fine).forEach(b=>{b.disabled=true;if(b.dataset.e=='0'){b.classList.remove('ghost');b.classList.add('ok')}});$('.f-ft',fine).hidden=true;
+    const fa=$('.f-fa',fine);fa.hidden=false;fa.classList.toggle('ok',!!ok);fa.innerHTML=`<b>${head}</b> ${fin[2]}${fin[3]&&wapi?' <b>Look at the picture: it shows this now.</b>':''}`;if(fin[3]&&wapi)wapi.set(fin[3]);mood('');tell(FIN_AFTER);if(fa.scrollIntoView)fa.scrollIntoView({block:'nearest'})};
+  fine.addEventListener('click',e=>{const k=e.target.dataset.e;if(k==null||e.target.disabled||finDone)return;
+    if(k=='show'){finShow('The answer: '+fin[1][0]+'.',false);return}
+    if(k=='0'){if(!finStar){finStar=true;stars++;showStars()}fxPlay('cheer');jump('cheer');finShow('Yes, that is right!',true);return}
+    fxPlay('nope');jump('nope');e.target.disabled=true;e.target.classList.add('no');const left=$$('button[data-e]',fine).filter(b=>!b.disabled&&b.dataset.e!='show').length;
+    if(left<=1){finShow('Not this time. The answer: '+fin[1][0]+'.',false);return}
+    const ft=$('.f-ft',fine);ft.innerHTML='<b>Not quite.</b> Look at the picture again and try once more.'});
   const label=()=>{pb.textContent=playing?'Pause':i>=last?'Play again':'Play and listen'};
   const closeGate=v=>{gate.hidden=true;gate.innerHTML='';const st=stageOf();if(st){st.classList.remove('ptask');st.onclickcapture=null}if(gateRes){const g=gateRes;gateRes=null;g(v)}};
   const stop=()=>{playing=false;tok++;clearTimeout(tm);hush();closeGate('cancel');label()};
@@ -233,7 +253,7 @@ function film(host,scenes,wapi){
     const ok=+g.slice(1)==+gate.dataset.right;$$('button',gate).forEach(b=>b.disabled=true);if(ok){stars++;showStars();fxPlay('cheer');mood('');jump('cheer');$('p',gate).innerHTML='<b>Yes! Good thinking.</b> You earned a star. Now watch why.'}else{fxPlay('nope');$('p',gate).innerHTML='<b>Good try.</b> Let us watch and find out.'}
     setTimeout(()=>closeGate('ok'),1300)});
   const leave=async()=>{if(pendingTap===i&&!seenT[i]){if(await tapGame()=='cancel')return'cancel'}if(pr&&pr.at===i+1&&!seenP[pr.at]){if(await predict()=='cancel')return'cancel'}return'ok'};
-  const finish=()=>{stop();mood('');jump('cheer');fxPlay('cheer')};
+  const finish=()=>{stop();mood('');jump('cheer');fxPlay('cheer');finOpen(true)};
   const run=()=>{const t=++tok,go=async()=>{if(t!=tok||!playing||!host.isConnected)return;if(i>=last){finish();return}if(await leave()=='cancel'||t!=tok||!playing)return;show(i+1);run()},timed=()=>{tm=setTimeout(go,2400+scenes[i][1].length*48)};
     if(soundOn)speak(scenes[i][1]).then(()=>{tm=setTimeout(go,450)},()=>{if(t==tok&&playing)timed()});else timed()};
   host.addEventListener('click',async e=>{const f=e.target.dataset.f;if(!f)return;
@@ -241,6 +261,6 @@ function film(host,scenes,wapi){
     else if(f=='snd'){soundOn=!soundOn;stop();$$('[data-f=snd]').forEach(b=>{b.textContent=sndTxt();b.setAttribute('aria-pressed',soundOn)})}
     else if(f=='fx'){VO.fx=!VO.fx;try{localStorage.setItem('mathyatra-voice',JSON.stringify(VO))}catch(_){}$$('[data-f=fx]').forEach(b=>{b.textContent=fxTxt();b.setAttribute('aria-pressed',VO.fx)});fxPlay('pop')}
     else if(f=='prev'){stop();show(i-1);label();if(soundOn)speak(scenes[i][1]).catch(()=>{})}
-    else{stop();if(i>=last)return;const t=tok;if(await leave()=='cancel'||t!=tok)return;show(i+1);label();if(soundOn)speak(scenes[i][1]).catch(()=>{})}});
+    else{stop();if(i>=last)return;const t=tok;if(await leave()=='cancel'||t!=tok)return;show(i+1);label();if(i>=last)finOpen();if(soundOn)speak(scenes[i][1]).catch(()=>{})}});
   host.addEventListener('change',e=>{const k=e.target.dataset.set;if(!k)return;VO[k]=k=='r'?+e.target.value:e.target.value;try{localStorage.setItem('mathyatra-voice',JSON.stringify(VO))}catch(_){}stop();$$(`[data-set=${k}]`).forEach(s=>{s.value=VO[k]})});
   show(0);ready=true;setTimeout(()=>{if(host.isConnected)rest(true)},60);return{show,stop,home:()=>{if(i==0)rest(true);else toLine(true)}}}
