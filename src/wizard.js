@@ -69,3 +69,58 @@ function lesson(id){const t=TOP[id],i=TOPICS.indexOf(t),pv=TOPICS[i-1],nx=TOPICS
   P.seen[id]=1;P.last=id;if(sd)P.seen['st-'+sd.id]=1;saveP();showLv();
   quiz($('#quiz'),G[id],{key:id,calc:t.ph>1,done:()=>{total();showLv()}});go(0,0,false)}
 {const _r3=route;route=function(){document.body.classList.toggle('inlesson',entered&&/^#learn-/.test(location.hash));return _r3()}}
+/* ---------- pointer: show the child exactly what the teacher is talking about ---------- */
+if(typeof document!='undefined'){const st=document.createElement('style');st.textContent=`
+.board div{position:relative;padding-left:30px}
+.board .now::before{content:'';position:absolute;left:2px;top:.36em;border-left:16px solid #FFE27A;border-top:10px solid transparent;border-bottom:10px solid transparent;animation:ptnudge .7s ease-in-out 4}
+.board .now{background:rgba(255,226,122,.13);border-radius:8px;box-shadow:inset 0 -3px 0 rgba(255,226,122,.55)}
+@keyframes ptnudge{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+.ptring{position:absolute;border:4px solid #E23A60;border-radius:14px;box-shadow:0 0 0 4px rgba(255,200,58,.75);pointer-events:none;z-index:3;animation:ptpulse .8s ease-in-out 4}
+@keyframes ptpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.07);opacity:.55}}
+.pthand{position:absolute;width:50px;height:34px;pointer-events:none;z-index:4;animation:ptnudge .7s ease-in-out 5}
+.pthand.flip svg{transform:scaleX(-1)}
+.pthand.down{animation-name:ptbob}.pthand.down svg{transform:rotate(90deg)}
+@keyframes ptbob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+.f-look{margin:8px 0 0;font-weight:800;font-size:.95rem;color:#B4233F;display:flex;align-items:center;gap:8px;min-height:1.4em}
+.f-look i{width:12px;height:12px;border-radius:50%;background:#E23A60;box-shadow:0 0 0 3px rgba(255,200,58,.8);animation:ptpulse .8s ease-in-out 4;flex:none}
+`;document.head.appendChild(st)}
+const PT_HAND='<svg viewBox="0 0 50 34" width="50" height="34"><path d="M3 12h24V3l20 14-20 14v-9H3z" fill="#FFC83A" stroke="#1A2456" stroke-width="3" stroke-linejoin="round"/></svg>';
+function ptClear(card){$$('.ptring,.pthand',card).forEach(x=>x.remove())}
+function ptLeaves(stage){const sv=$('svg',stage);return $$('*',sv||stage).filter(e=>!e.children.length&&!/^(defs|style|title|desc|stop)$/i.test(e.tagName)&&!e.closest('defs,clipPath'))}
+function ptPoint(card,stage,els){ptClear(card);const S=stage.getBoundingClientRect(),C=card.getBoundingClientRect();if(!S.width)return;let l=1e9,t=1e9,r=-1e9,b=-1e9;
+  els.forEach(e=>{const q=e.getBoundingClientRect();if(!q.width&&!q.height)return;l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom)});
+  if(r<l){l=S.left;t=S.top;r=S.right;b=S.bottom}
+  const pad=8;l=Math.max(S.left,l-pad);t=Math.max(S.top,t-pad);r=Math.min(S.right,r+pad);b=Math.min(S.bottom,b+pad);
+  const ring=document.createElement('div');ring.className='ptring';ring.style.cssText=`left:${l-C.left}px;top:${t-C.top}px;width:${r-l}px;height:${b-t}px`;card.appendChild(ring);
+  const h=document.createElement('div');h.innerHTML=PT_HAND;const cy=(t+b)/2-C.top-17;
+  if(l-C.left>=58){h.className='pthand';h.style.cssText=`left:${l-C.left-56}px;top:${cy}px`}
+  else if(C.right-r>=58){h.className='pthand flip';h.style.cssText=`left:${r-C.left+6}px;top:${cy}px`}
+  else if(t-C.top>=46){h.className='pthand down';h.style.cssText=`left:${(l+r)/2-C.left-25}px;top:${t-C.top-44}px`}
+  else return;card.appendChild(h)}
+const PT_HUE={yellow:[36,62],orange:[14,36],green:[120,178],blue:[200,238],purple:[250,292],pink:[325,360],red:[325,375],grey:[-1,-1],gray:[-1,-1]};
+function ptHsl(c){const m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c||'');if(!m||m[4]==='0')return null;const r=m[1]/255,g=m[2]/255,b=m[3]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(!d)return[0,0,l];
+  const sat=d/(1-Math.abs(2*l-1)||1);let h=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360;return[h,sat,l]}
+function ptIs(c,word){const q=ptHsl(c);if(!q)return false;const[h,sat,l]=q;if(word=='grey'||word=='gray')return sat<.12&&l>.45&&l<.9;if(sat<.28||l<.3||l>.93)return false;const[a,b]=PT_HUE[word];return(h>=a&&h<=b)||(h+360>=a&&h+360<=b)}
+function ptColour(card,stage,text){const m=/\b(yellow|orange|green|blue|purple|pink|red|grey|gray)\b/i.exec(text||'');if(!m)return false;const w=m[1].toLowerCase(),ls=ptLeaves(stage).filter(e=>!/^text$|^tspan$/i.test(e.tagName));
+  let hit=ls.filter(e=>ptIs(getComputedStyle(e).fill,w));if(!hit.length)hit=ls.filter(e=>ptIs(getComputedStyle(e).stroke,w));if(!hit.length)return false;
+  const S=stage.getBoundingClientRect();let l=1e9,t=1e9,r=-1e9,b=-1e9;hit.forEach(e=>{const q=e.getBoundingClientRect();l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom)});
+  if((r-l)*(b-t)>S.width*S.height*.8)return false;ptPoint(card,stage,hit);return true}
+{const _film=film;film=function(host,scenes,wapi){let ready=false,look,tk=0,setCalled=false;
+  const box=()=>host.closest('.theatre')||host.closest('section')||app,stageOf=()=>$$('.w-stage',box()).find(x=>!host.contains(x)),cardOf=st=>st.closest('.card')||st.parentElement;
+  const tell=t=>{if(look)look.innerHTML=t?'<i></i>'+t:''},words=()=>{const p=$('.bubble p',host);return p?p.textContent:''};
+  const wp=wapi&&Object.assign({},wapi,{set(t){const stage=stageOf();if(!stage||!ready){wapi.set(t);return}
+    const card=cardOf(stage);card.style.position='relative';ptClear(card);setCalled=true;
+    const rdOf=()=>$('.w-read',card),rt=rdOf()?rdOf().textContent:'',before=ptLeaves(stage).map(e=>e.outerHTML),my=++tk;wapi.set(t);
+    setTimeout(()=>{if(my!=tk||!host.isConnected)return;const st2=stageOf();if(!st2)return;const after=ptLeaves(st2),bag={};before.forEach(x=>bag[x]=(bag[x]||0)+1);
+      let ch=after.filter(e=>{const x=e.outerHTML;if(bag[x]>0){bag[x]--;return false}return true});
+      if(ch.length>8&&ch.length>after.length*.7)ch=[];   /* nearly everything was redrawn */
+      if(ch.length){ptPoint(card,st2,ch);const R=$('.ptring',card),big=R&&R.offsetWidth*R.offsetHeight>st2.offsetWidth*st2.offsetHeight*.8;
+        if(big&&ptColour(card,st2,words()))tell('Look at the picture: the red ring shows what I am talking about.');else tell('Look at the picture: the part in the red ring just changed.')}
+      else if(ptColour(card,st2,words()))tell('Look at the picture: the red ring shows what I am talking about.');
+      else{ptPoint(card,st2,[]);tell('Look at the picture: it just changed.')}
+      const rd=rdOf();if(rd&&rd.textContent!=rt){rd.style.animation='none';void rd.offsetWidth;rd.style.animation='ptpulse .8s ease-in-out 3'}},90)}});
+  const api=_film(host,scenes,wp);look=document.createElement('p');look.className='f-look';look.setAttribute('aria-live','polite');const bub=$('.bubble',host);if(bub)bub.after(look);
+  const sayP=$('.bubble p',host);if(sayP&&typeof MutationObserver!='undefined')new MutationObserver(()=>{if(!ready)return;if(setCalled){setCalled=false;return}
+    const st=stageOf();if(!st)return;const card=cardOf(st);card.style.position='relative';ptClear(card);tell('');const my=++tk;
+    setTimeout(()=>{if(my!=tk||!host.isConnected)return;const s2=stageOf();if(s2&&ptColour(card,s2,words()))tell('Look at the picture: the red ring shows what I am talking about.')},90)}).observe(sayP,{childList:true,characterData:true,subtree:true});
+  ready=true;return api}}
