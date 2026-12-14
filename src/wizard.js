@@ -23,6 +23,7 @@ if(typeof document!='undefined'){const st=document.createElement('style');st.tex
 .wznav{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding:10px 0 12px;background:linear-gradient(to top,var(--paper) 72%,transparent)}
 .wznav .btn.big{min-width:190px}
 .wznav .sp{flex:1}
+.wzgo{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:14px}
 .wzwhat{margin-top:14px;padding-top:14px;border-top:2px dashed var(--grid)}
 body.inlesson footer{display:none}
 body.inlesson main{padding-bottom:8px;min-height:0}
@@ -33,7 +34,7 @@ function lesson(id){const t=TOP[id],i=TOPICS.indexOf(t),pv=TOPICS[i-1],nx=TOPICS
   const strandHtml=!sd?'':newStrand?`<div class="wzwhat"><h3>New topic: what is ${sd.n.toLowerCase()}?</h3><p>${sd.what}</p><p>${sd.has}</p><div class="w-btn"><button class="btn ghost" id="stsay">Listen</button></div></div>`:`<p class="meta" style="margin:14px 0 0">Part of <b>${sd.n}</b>, lesson ${k+1} of ${sd.ls.length}.</p>`;
   const extras=`${t.trap?`<aside class="callout"><h3>Watch out</h3><p>${t.trap}</p></aside>`:''}${t.bridge?`<aside class="callout br"><h3>US and India</h3><p>${t.bridge}</p></aside>`:''}${tv.length?`<aside class="callout vd"><h3>Speed tricks for this topic</h3><p>${tv.map(v=>`<a href="#trick-${v.id}">${v.t}</a>`).join('<br>')}</p></aside>`:''}`;
   app.innerHTML=`<div class="wz" ${pc}>
-  <div class="wzhead"><span class="sym">${t.sym}</span><h1>${t.t}</h1><p class="nlv" id="llv"></p><a class="back" href="#home">Leave lesson</a></div>
+  <div class="wzhead"><span class="sym">${t.sym}</span><h1>${t.t}</h1><p class="nlv" id="llv"></p><a class="back" href="#home">All lessons</a></div>
   <nav class="wztabs" aria-label="Lesson steps">${WSTEPS.map((x,j)=>`<button data-step="${j}"><b>${j+1}</b><span>${x}</span></button>`).join('')}</nav>
   <div class="wzdots" id="wzdots" aria-live="polite"></div>
   <div class="wzbody">
@@ -43,7 +44,7 @@ function lesson(id){const t=TOP[id],i=TOPICS.indexOf(t),pv=TOPICS[i-1],nx=TOPICS
    <div class="card scr"><h2>Worked example</h2><p class="exq">${t.ex[0]}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${x}</li>`).join('')}</ol></div>
    ${extras?`<div class="two scr">${extras}</div>`:''}</section>
   <section class="step" data-p="3" hidden><div id="exs"></div></section>
-  <section class="step" data-p="4" hidden><div class="card scr" id="tutor"></div><div class="card scr"><h2>Five questions for your stars</h2><div id="quiz"></div></div></section>
+  <section class="step" data-p="4" hidden><div class="card scr" id="tutor"></div><div class="card scr"><h2>Five questions for your stars</h2><div id="quiz"></div></div><div class="card scr wzend"><h2>You finished this lesson. Where to next?</h2><div class="wzgo">${nx?`<a class="btn big" href="#learn-${nx.id}">Next lesson: ${nx.t}</a>`:''}<a class="btn" href="#home">Choose any lesson</a>${pv?`<a class="btn ghost" href="#learn-${pv.id}">Previous lesson: ${pv.t}</a>`:''}<button class="btn ghost" id="wzagain">Do this lesson again</button></div></section>
   </div>
   <div class="wznav"><button class="btn ghost" id="sprev">Back</button><span class="sp"></span><button class="btn big" id="snext"></button></div></div>`;
   const sh=$('#starter');starter(sh,id);
@@ -60,11 +61,11 @@ function lesson(id){const t=TOP[id],i=TOPICS.indexOf(t),pv=TOPICS[i-1],nx=TOPICS
     $$('.wztabs button',app).forEach((b,j)=>{b.className=j==s?'on':j<s?'done':'';if(j==s)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
     $('#wzdots').innerHTML=n>1?Array.from({length:n},(_,j)=>`<i class="${j==c?'on':j<c?'done':''}"></i>`).join('')+`<span>Part ${c+1} of ${n}</span>`:'';
     $('#sprev').style.visibility=s==0&&c==0?'hidden':'visible';
-    $('#snext').textContent=c<n-1?'Next':s<4?'Next: '+WSTEPS[s+1]:nx?'Next lesson: '+nx.t:'Back to the learning path';
+    $('#snext').textContent=s==4&&c==n-2?'Finish lesson':c<n-1?'Next':'Next: '+WSTEPS[s+1];$('#snext').style.visibility=s==4&&c==n-1?'hidden':'visible';
     if(scroll)window.scrollTo(0,0)};
   $('.wztabs',app).onclick=e=>{const b=e.target.closest('[data-step]');if(b)go(+b.dataset.step,0,false)};
   $('#sprev').onclick=()=>{if(c>0)go(s,c-1,true);else if(s>0)go(s-1,99,true)};
-  $('#snext').onclick=()=>{if(c<scr(s).length-1)go(s,c+1,true);else if(s<4)go(s+1,0,true);else location.hash=nx?'learn-'+nx.id:'home'};
+  $('#snext').onclick=()=>{if(c<scr(s).length-1)go(s,c+1,true);else if(s<4)go(s+1,0,true)};$('#wzagain').onclick=()=>go(0,0,true);
   P.seen[id]=1;P.last=id;if(sd)P.seen['st-'+sd.id]=1;saveP();showLv();
   quiz($('#quiz'),G[id],{key:id,calc:t.ph>1,done:()=>{total();showLv()}});go(0,0,false)}
 {const _r3=route;route=function(){document.body.classList.toggle('inlesson',entered&&/^#learn-/.test(location.hash));return _r3()}}
