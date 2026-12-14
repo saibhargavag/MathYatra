@@ -11,10 +11,20 @@ groups = {}
 for x in json.load(open('texts.json', encoding='utf-8')):
     groups.setdefault(x['g'], []).append(fnv(x['t']))
 files, clips = [], {}
+# One MP3 per lesson; the speed tricks share two files and the topic introductions plus the home demo share one,
+# so a language needs 102 files (the Claude page holds at most 512 files in all).
+tricks = [g for g in groups if g.startswith('T:')]
+def bucket(g):
+    if g.startswith('L:'): return g.lower().replace(':', '-')
+    if g.startswith('T:'): return 't-a' if tricks.index(g) < len(tricks) // 2 else 't-b'
+    return 's-all'
+buckets = {}
 for g, hs in groups.items():
-    if not all(os.path.exists(os.path.join(src, h + '.mp3')) for h in hs):
-        continue
-    name = g.lower().replace(':', '-'); parts = []; pos = 0.0; sr = 24000
+    if all(os.path.exists(os.path.join(src, h + '.mp3')) for h in hs):
+        buckets.setdefault(bucket(g), []).extend(hs)
+sr = 24000
+for name, hs in buckets.items():
+    parts = []; pos = 0.0
     for h in dict.fromkeys(hs):
         with tempfile.NamedTemporaryFile(suffix='.wav') as t:
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(src, h + '.mp3'), '-ac', '1', '-ar', str(sr), t.name], check=True)
