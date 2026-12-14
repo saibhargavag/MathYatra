@@ -79,13 +79,13 @@ if(typeof document!='undefined'){const st=document.createElement('style');st.tex
 .board div{position:relative}
 .board .now{background:none}
 .board .now>span{background:rgba(255,226,122,.13);border-radius:8px;box-shadow:inset 0 -3px 0 rgba(255,226,122,.55);padding:0 6px;margin-left:-6px;display:inline-block}
-.board .chalk{animation:chalkw .95s steps(22) both}
+.board .chalk{clip-path:inset(0 100% 0 0)}
 @keyframes chalkw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .prof{position:absolute;left:0;top:0;width:112px;height:99px;pointer-events:none;z-index:6;transition:left .8s cubic-bezier(.5,1.4,.5,1),top .8s cubic-bezier(.5,1.4,.5,1)}
 .prof.still{transition:none}
 .prof svg{display:block;width:112px;height:99px;transition:transform .3s}
 .prof.flip svg{transform:scaleX(-1)}
-.prof .p-arm{transform-origin:100px 66px;animation:pfw 1.1s ease-in-out infinite}
+.prof .p-arm{transform-origin:100px 66px;animation:pfw 1.1s ease-in-out infinite;transform:rotate(var(--a,0deg))}
 .prof .p-body{animation:pfb 1.1s ease-in-out infinite}
 .p-lid{animation:pfk 4s infinite}
 .p-o,.p-th{display:none}
@@ -93,7 +93,7 @@ if(typeof document!='undefined'){const st=document.createElement('style');st.tex
 .m-wow .p-brow,.m-think .p-brow{transform:translateY(-3px)}
 .prof.cheer{animation:pfj .5s ease-in-out 3}
 .prof.nope{animation:pfs .35s ease-in-out 2}
-@keyframes pfw{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-6deg)}}
+@keyframes pfw{0%,100%{transform:rotate(var(--a,0deg))}50%{transform:rotate(calc(var(--a,0deg) - 6deg))}}
 @keyframes pfb{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @keyframes pfk{0%,92%,100%{opacity:0}95%{opacity:1}}
 @keyframes pfj{0%,100%{margin-top:0}50%{margin-top:-20px}}
@@ -103,11 +103,14 @@ if(typeof document!='undefined'){const st=document.createElement('style');st.tex
 .ptpop{animation:ptpop .55s ease-in-out 2;transform-box:fill-box;transform-origin:center}
 @keyframes ptpop{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
 .w-stage.ptask{outline:3px dashed #E23A60;outline-offset:3px;border-radius:12px;cursor:pointer}
-.f-look{margin:8px 0 0;font-weight:800;font-size:.95rem;color:#B4233F;min-height:1.4em}
+.f-look{margin:8px 0 0;font-weight:700;font-size:.95rem;color:var(--mute);min-height:1.2em}
+.bubble p span{border-radius:5px;transition:background .25s}.bubble p span.cur{background:rgba(255,200,58,.5);box-shadow:0 0 0 2px rgba(255,200,58,.5)}
+.pttap{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:#E23A60;color:#fff;font-weight:800;font-size:.9rem;padding:4px 12px;border-radius:999px;border:2px solid var(--ink);pointer-events:none;z-index:5;white-space:nowrap;animation:pfb .8s ease-in-out infinite}
 .f-gate{margin:10px 0 0;padding:12px 14px;border:2.5px solid var(--ink);border-radius:14px;background:#FFF6D6;font-weight:700}
 .f-gate p{margin:0 0 8px;max-width:none}.f-gate .q-ch{margin:0}
 .f-stars{font-weight:800;color:#B26B00;margin-left:6px}
-@media (prefers-reduced-motion:reduce){.prof,.prof svg{transition:none}.prof .p-arm,.prof .p-body,.p-lid,.prof.cheer,.prof.nope,.pstar,.ptpop,.board .chalk{animation:none}}
+@media (prefers-reduced-motion:reduce){.prof,.prof svg{transition:none}.prof .p-arm,.prof .p-body,.p-lid,.prof.cheer,.prof.nope,.pstar,.ptpop}
+@media (prefers-reduced-motion:reduce){.board .chalk{clip-path:none}}
 `;document.head.appendChild(st)}
 function profSvg(mood){return `<svg class="${mood?'m-'+mood:''}" viewBox="0 0 175 155" aria-hidden="true"><ellipse cx="62" cy="150" rx="44" ry="4" fill="#1A2456" opacity=".14"/><g class="p-body">
 <path d="M22 80q-14 6-12 22" fill="none" stroke="#1A2456" stroke-width="11" stroke-linecap="round"/><path d="M22 80q-14 6-12 22" fill="none" stroke="#FFC83A" stroke-width="6.5" stroke-linecap="round"/><circle cx="10" cy="104" r="8" fill="#fff" stroke="#1A2456" stroke-width="2.5"/>
@@ -166,40 +169,63 @@ function film(host,scenes,wapi){
   const jump=c=>{const p=profEl();p.classList.remove('cheer','nope');void p.offsetWidth;p.classList.add(c)};
   const place=(x,y,flip,still)=>{const p=profEl(),B=box().getBoundingClientRect();x=Math.max(0,Math.min(B.width-PW,x));y=Math.max(0,Math.min(B.height-PH,y));p.classList.toggle('still',!!still);p.classList.toggle('flip',flip);p.style.left=Math.round(x)+'px';p.style.top=Math.round(y)+'px'};
   const sparkle=(cx,cy)=>{const b=box(),B=b.getBoundingClientRect();for(let j=0;j<7;j++){const s=document.createElement('div');s.className='pstar';const a=j/7*6.283;s.style.left=(cx-B.left-8)+'px';s.style.top=(cy-B.top-8)+'px';s.style.setProperty('--dx',Math.round(Math.cos(a)*34)+'px');s.style.setProperty('--dy',Math.round(Math.sin(a)*34)+'px');s.innerHTML=`<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 0l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="${j%2?'#FFC83A':'#E23A60'}"/></svg>`;b.appendChild(s);setTimeout(()=>s.remove(),950)}};
-  const rest=still=>{const B=box().getBoundingClientRect(),r=bd.getBoundingClientRect();place(r.right-B.left-PW-4,r.bottom-B.top-PH-2,true,still)};
-  const toLine=(still)=>{const sp=$('.now>span',bd);if(!sp){rest(still);return}const B=box().getBoundingClientRect(),r=sp.getBoundingClientRect(),br=bd.getBoundingClientRect();let x=r.right-B.left+2;x=Math.min(x,br.right-B.left-PW-2);place(x,r.top+r.height/2-B.top-HY,true,still);
+  const rest=still=>{aim(0);const B=box().getBoundingClientRect(),r=bd.getBoundingClientRect();place(r.right-B.left-PW-4,r.bottom-B.top-PH-2,true,still)};
+  const toLine=(still)=>{const sp=$('.now>span',bd);if(!sp){rest(still);return}const B=box().getBoundingClientRect(),r=sp.getBoundingClientRect(),br=bd.getBoundingClientRect();let x=r.right-B.left+2;x=Math.min(x,br.right-B.left-PW-2);aim(0);place(x,r.top+r.height/2-B.top-HY,true,still);
     if(!still){const my=ptk;setTimeout(()=>{if(my==ptk&&host.isConnected){const q=profEl().getBoundingClientRect();sparkle(q.left+2,q.top+HY)}},820)}};
-  const toRect=(r)=>{const B=box().getBoundingClientRect();let x=r.left-B.left-PW+10,flip=false;if(x<0){x=r.right-B.left-10;flip=true;if(x+PW>B.width){x=0;flip=false}}const cy=r.top+r.height/2;place(x,cy-B.top-HY,flip);
-    const my=ptk;setTimeout(()=>{if(my==ptk&&host.isConnected){sparkle(flip?r.right-4:r.left+4,cy);fxPlay('pop')}},820)};
+  const SCL=112/175,aim=a=>profEl().style.setProperty('--a',a+'deg');
+  const tipOff=(flip,ang)=>{const a=ang*Math.PI/180,x=100+73*Math.cos(a)+4*Math.sin(a),y=66+73*Math.sin(a)-4*Math.cos(a);return[(flip?175-x:x)*SCL,y*SCL]};
+  const ov=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+  const toRect=(r,skip)=>{const B=box().getBoundingClientRect(),st=stageOf(),S=st?st.getBoundingClientRect():B,cy=r.top+r.height/2,dx=Math.min(r.width*.25,12);
+    const obs=st?ptLeaves(st).filter(e=>!(skip||[]).includes(e)).map(e=>e.getBoundingClientRect()).filter(q=>q.width*q.height>9&&q.width*q.height<S.width*S.height*.5):[];
+    let best=null;[false,true].forEach(flip=>[0,-42,38].forEach(ang=>{const px=flip?(ang?r.right-dx:r.right):(ang?r.left+dx:r.left),py=ang<0?r.bottom:ang>0?r.top:cy,o=tipOff(flip,ang),P={left:px-o[0],top:py-o[1]};P.right=P.left+PW;P.bottom=P.top+PH;
+      const out=PW*PH-ov(P,B);let sc=out*20+ov(P,r)*3+(ang?300:0)+(flip?1:0);obs.forEach(q=>sc+=ov(P,q));if(!best||sc<best.sc)best={sc,flip,ang,P,px,py}}));
+    aim(best.ang);place(best.P.left-B.left,best.P.top-B.top,best.flip);
+    const my=ptk;setTimeout(()=>{if(my==ptk&&host.isConnected){sparkle(best.px,best.py);fxPlay('pop')}},820)};
+  let writing=false;
+  const write=(dur,my)=>{const sp=$('.now>span',bd);if(!sp||matchMedia('(prefers-reduced-motion:reduce)').matches){if(sp)sp.classList.remove('chalk');toLine();return}
+    writing=true;const B0=box().getBoundingClientRect(),r0=sp.getBoundingClientRect();place(r0.left-B0.left+2,r0.top+r0.height/2-B0.top-HY,true);
+    setTimeout(()=>{if(my!=ptk||!host.isConnected){writing=false;return}const t0=performance.now();let lastS=-1e9;
+      const f=now=>{if(my!=ptk||!host.isConnected||!sp.isConnected){writing=false;return}if(!writing){sp.style.clipPath='';sp.classList.remove('chalk');return}const p=Math.min(1,(now-t0)/dur),B=box().getBoundingClientRect(),r=sp.getBoundingClientRect(),br=bd.getBoundingClientRect();
+        sp.style.clipPath=`inset(0 ${((1-p)*100).toFixed(2)}% 0 0)`;let x=r.left+r.width*p-B.left+2;x=Math.min(x,br.right-B.left-PW-2);aim(Math.sin(now/85)*6);place(x,r.top+r.height/2-B.top-HY+Math.sin(now/60)*2.5,true,true);
+        if(now-lastS>640&&p<.96){lastS=now;fxPlay('chalk')}
+        if(p<1)requestAnimationFrame(f);else{writing=false;sp.style.clipPath='';sp.classList.remove('chalk');aim(0);const q=profEl().getBoundingClientRect();sparkle(q.left+2,q.top+HY)}};
+      requestAnimationFrame(f)},420)};
   const tell=t=>{look.textContent=t||''};
   const showStars=()=>{sc.hidden=!stars;sc.textContent='★ '+stars;if(lid&&stars>(P.seen['ts-'+lid]||0)){P.seen['ts-'+lid]=stars;saveP()}};
   const show=k=>{i=Math.max(0,Math.min(last,k));const my=++ptk;let from=0;for(let j=0;j<=i;j++)if(scenes[j][0][0]=='~')from=j;
     const ls=scenes.slice(from,i+1).map(s=>s[0].replace('~','')).filter(x=>x),fresh=!!scenes[i][0].replace('~','');
     bd.innerHTML=ls.map((x,j)=>`<div class="${j==ls.length-1?'now':''}"><span class="${j==ls.length-1&&fresh&&ready?'chalk':''}">${x}</span></div>`).join('');
-    say.textContent=scenes[i][1];bar.style.width=(i+1)/scenes.length*100+'%';fn.textContent=`Step ${i+1} of ${scenes.length}`;tell('');target=null;pendingTap=-1;
+    const sents=scenes[i][1].split(/(?<=[.!?])\s+/).filter(x=>x);say.innerHTML=sents.map(x=>`<span>${x.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`).join(' ');bar.style.width=(i+1)/scenes.length*100+'%';fn.textContent=`Step ${i+1} of ${scenes.length}`;target=null;pendingTap=-1;
+    $('[data-f=next]',host).disabled=i>=last;$('[data-f=prev]',host).disabled=i<=0;tell(i>=last&&ready?'That is the end of this clip. Play with the picture, then press the green Next button below.':'');
     const stage=stageOf(),hasSet=scenes[i][2]&&wapi,before=hasSet&&stage&&ready?ptLeaves(stage).map(e=>e.outerHTML):null;
     if(hasSet)wapi.set(scenes[i][2]);
     if(!ready){rest(true);return}
     mood(/\?\s*$/.test(scenes[i][1])?'think':/surpris|amazing|magic|secret|clever part/i.test(scenes[i][1])?'wow':'');
-    if(fresh){fxPlay('chalk');toLine()}
-    setTimeout(()=>{if(my!=ptk||!host.isConnected)return;const st=stageOf();if(!st){if(!fresh)toLine();return}
-      let els=[],whole=false;if(before){const after=ptLeaves(st),bag={};before.forEach(x=>bag[x]=(bag[x]||0)+1);els=after.filter(e=>{const x=e.outerHTML;if(bag[x]>0){bag[x]--;return false}return true});if(els.length>8&&els.length>after.length*.7)els=[]}
-      const S=st.getBoundingClientRect();let bx=els.length?ptBox(els):null;
-      if(!bx||bx.width*bx.height>S.width*S.height*.8){const c=ptByColour(st,scenes[i][1]),cb=c.length?ptBox(c):null;if(cb&&cb.width*cb.height<=S.width*S.height*.8){els=c;bx=cb}else if(before){whole=true;bx={left:S.left+S.width*.3,right:S.left+S.width*.7,top:S.top+S.height*.3,bottom:S.top+S.height*.7,width:S.width*.4,height:S.height*.4}}else bx=null}
-      if(!bx){if(!fresh)toLine();return}
-      const go=()=>{if(my!=ptk||!host.isConnected)return;const s2=stageOf();if(!s2)return;els.forEach(e=>{if(e.isConnected)e.classList.add('ptpop')});const nb=els.length&&els.every(e=>e.isConnected)?ptBox(els)||bx:bx;toRect(nb);tell(whole?'Look at the picture with me: it just changed.':'Look where I am pointing in the picture.');
-        if(!whole){const R=s2.getBoundingClientRect();target={l:nb.left-R.left,t:nb.top-R.top,r:nb.right-R.left,b:nb.bottom-R.top};if(lid&&taps<2&&i-lastTap>=2&&i>=1&&i<last&&!seenT[i])pendingTap=i}};
-      if(fresh)setTimeout(go,1500);else go()},100)};
+    setTimeout(()=>{if(my!=ptk||!host.isConnected)return;const st=stageOf(),S=st&&st.getBoundingClientRect(),small=b=>b&&b.width*b.height<=S.width*S.height*.8;
+      let chg=null;if(st&&before){const after=ptLeaves(st),bag={};before.forEach(x=>bag[x]=(bag[x]||0)+1);let els=after.filter(e=>{const x=e.outerHTML;if(bag[x]>0){bag[x]--;return false}return true});if(els.length>8&&els.length>after.length*.7)els=[];
+        const bx=els.length?ptBox(els):null;chg=small(bx)?{els,rel:{l:bx.left-S.left,t:bx.top-S.top,r:bx.right-S.left,b:bx.bottom-S.top}}:{els:[],whole:true}}
+      const h=fnv(scenes[i][1]),cl=soundOn&&typeof clipLang=='function'&&clipLang(h),rec=cl&&AUDL[cl]&&AUDL[cl].c[h],D=rec?rec[2]*1000/(VO.r||1):1200+scenes[i][1].length*42,total=sents.reduce((a,x)=>a+x.length,0)||1;
+      let t=0,cur=null;const plan=[];sents.forEach((sx,j)=>{const at=D*t/total;t+=sx.length+1;let tg=null;
+        if(st){const c=ptByColour(st,sx);if(c.length&&small(ptBox(c)))tg={els:c,sx}}
+        if(!tg)tg=fresh&&chg?(j<Math.max(1,Math.floor(sents.length/2))?'line':chg):chg||'line';plan.push({at,j,tg})});
+      if(fresh&&chg&&sents.length==1)plan.push({at:D*.5,j:0,tg:chg});
+      let wEnd=0;if(fresh){const firstPic=plan.find(p=>p.tg!='line'),want=(firstPic&&firstPic.at>1500?firstPic.at:D*(firstPic?.45:.7))-520,wd=Math.max(1100,Math.min(6000,want));wEnd=wd+560;write(wd,my)}
+      const goT=tg=>{if(tg=='line'){if(!writing)toLine();return}writing=false;{const sp=$('.now>span',bd);if(sp){sp.style.clipPath='';sp.classList.remove('chalk')}}const s2=stageOf();if(!s2)return;const R=s2.getBoundingClientRect();
+        if(tg.whole){toRect({left:R.left,right:R.right,top:R.top,bottom:R.bottom,width:R.width,height:R.height},[]);return}
+        let live=tg.els.filter(e=>e.isConnected);if(!live.length&&tg.sx)live=ptByColour(s2,tg.sx);live.forEach(e=>{e.classList.remove('ptpop');void e.getBoundingClientRect();e.classList.add('ptpop')});let nb=live.length?ptBox(live):null;if(!nb&&tg.rel)nb={left:R.left+tg.rel.l,top:R.top+tg.rel.t,right:R.left+tg.rel.r,bottom:R.top+tg.rel.b,width:tg.rel.r-tg.rel.l,height:tg.rel.b-tg.rel.t};if(!nb)return;toRect(nb,live);
+        target={l:nb.left-R.left,t:nb.top-R.top,r:nb.right-R.left,b:nb.bottom-R.top};if(lid&&taps<2&&i-lastTap>=2&&i>=1&&i<last&&!seenT[i])pendingTap=i};
+      plan.forEach(p=>setTimeout(()=>{if(my!=ptk||!host.isConnected)return;$$('span',say).forEach((x,j)=>x.classList.toggle('cur',j==p.j));const key=p.tg=='line'?'line':p.tg.whole?'whole':p.tg.els;if(key===cur||(Array.isArray(key)&&Array.isArray(cur)&&key.length==cur.length&&key.every((e,q)=>e==cur[q])))return;cur=key;goT(p.tg)},p.tg!='line'?Math.max(p.at,wEnd):p.at));
+      setTimeout(()=>{if(my==ptk&&host.isConnected)$$('span',say).forEach(x=>x.classList.remove('cur'))},D+300)},100)};
   const label=()=>{pb.textContent=playing?'Pause':i>=last?'Play again':'Play and listen'};
   const closeGate=v=>{gate.hidden=true;gate.innerHTML='';const st=stageOf();if(st){st.classList.remove('ptask');st.onclickcapture=null}if(gateRes){const g=gateRes;gateRes=null;g(v)}};
   const stop=()=>{playing=false;tok++;clearTimeout(tm);hush();closeGate('cancel');label()};
   const openGate=html=>new Promise(res=>{gateRes=res;gate.innerHTML=html;gate.hidden=false;fxPlay('ask');mood('think')});
-  const tapGame=async()=>{const k=i,tg=target,st=stageOf();seenT[k]=1;pendingTap=-1;if(!tg||!st)return;taps++;lastTap=k;rest();tell('');st.classList.add('ptask');let tries=0,over=false;
+  const tapGame=async()=>{const k=i,tg=target,st=stageOf();seenT[k]=1;pendingTap=-1;if(!tg||!st)return;taps++;lastTap=k;rest();tell('');st.classList.add('ptask');st.style.position='relative';const hint=document.createElement('div');hint.className='pttap';hint.textContent='Tap the picture here';st.appendChild(hint);let tries=0,over=false;
     const h=e=>{if(over)return;e.stopPropagation();e.preventDefault();const R=st.getBoundingClientRect(),x=e.clientX-R.left,y=e.clientY-R.top,hit=x>=tg.l-18&&x<=tg.r+18&&y>=tg.t-18&&y<=tg.b+18;
       if(hit){over=true;stars++;showStars();fxPlay('cheer');mood('');jump('cheer');sparkle(e.clientX,e.clientY);$('p',gate).innerHTML='<b>Yes! Well spotted.</b> You earned a star.';setTimeout(()=>closeGate('ok'),1300)}
       else if(++tries>=2){over=true;fxPlay('nope');toRect({left:R.left+tg.l,right:R.left+tg.r,top:R.top+tg.t,bottom:R.top+tg.b,width:tg.r-tg.l,height:tg.b-tg.t});$('p',gate).innerHTML='<b>It was here.</b> Look where I am pointing.';setTimeout(()=>closeGate('ok'),1900)}
       else{fxPlay('nope');jump('nope');$('p',gate).innerHTML='<b>Not quite.</b> Try once more: tap the part I just showed you.'}};
-    st.addEventListener('click',h,true);const r=await openGate('<p><b>Your turn!</b> Tap the part of the picture I just showed you.</p><div class="q-ch"><button class="btn ghost" data-g="skip">Skip</button></div>');st.removeEventListener('click',h,true);st.classList.remove('ptask');return r};
+    st.addEventListener('click',h,true);const r=await openGate('<p><b>Your turn!</b> I was just pointing at one part of the picture on the right. Can you tap that part?</p><div class="q-ch"><button class="btn ghost" data-g="skip">Skip</button></div>');st.removeEventListener('click',h,true);st.classList.remove('ptask');hint.remove();return r};
   const predict=async()=>{seenP[pr.at]=1;rest();tell('');const flip=Math.random()<.5,opts=flip?[pr.a[1],pr.a[0]]:pr.a.slice(),right=flip?1:0;
     const p=openGate(`<p><b>What do you think?</b> ${pr.q}</p><div class="q-ch">${opts.map((o,j)=>`<button class="btn ghost" data-g="a${j}">${o}</button>`).join('')}<button class="btn ghost" data-g="skip">Just show me</button></div>`);
     gate.dataset.right=right;return p};
