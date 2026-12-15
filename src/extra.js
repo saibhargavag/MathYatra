@@ -216,9 +216,9 @@ function progress(){const m=TOPICS.filter(t=>mastered(t.id)).length,ls=TOPICS.re
 
 /* ---------- speed tricks page ---------- */
 let vsrc='All';
-function vedic(id){const fam=x=>x.src.includes(' and ')?x.src.split(' and '):[x.src],srcs=['All',SV,ST,SM,SE],list=V.filter(x=>vsrc=='All'||fam(x).includes(vsrc)),v=VT[id]||list[0]||V[0];
-  app.innerHTML=`<h1>Speed tricks</h1><p class="lead">${V.length} short methods for working fast, grouped by what they are for. Most are Vedic maths sutras, from the 1965 book by the Indian scholar Bharati Krishna Tirtha. The rest come from the Trachtenberg system, from classic mental-math practice and from exam coaching shortcuts. Every one shows why it works. Learn the regular method in the lessons first.</p>
-  <div class="chips" role="group" aria-label="Show tricks from">${srcs.map(s=>`<button class="chip ${s==vsrc?'on':''}" data-src="${s}">${s} (${s=='All'?V.length:V.filter(x=>fam(x).includes(s)).length})</button>`).join('')}</div>
+function vedic(id){const fam=x=>x.src.includes(' and ')?x.src.split(' and '):[x.src],srcs=['All',...CATS.filter(c=>V.some(x=>x.cat==c))],list=V.filter(x=>vsrc=='All'||x.cat==vsrc),v=VT[id]||list[0]||V[0];
+  app.innerHTML=`<h1>Speed tricks</h1><p class="lead">${V.length} short methods for working fast, organised by topic. They come from Vedic maths (the 1965 book by the Indian scholar Bharati Krishna Tirtha), the Trachtenberg system, classic mental-math practice and exam coaching shortcuts; each one names its source. Every one shows why it works. Learn the regular method in the lessons first.</p>
+  <p class="q-note" style="margin:0 0 6px">Choose a topic:</p><div class="chips" role="group" aria-label="Show tricks for this topic">${srcs.map(s=>`<button class="chip ${s==vsrc?'on':''}" data-src="${s}">${s=='All'?'All topics':s} (${s=='All'?V.length:V.filter(x=>x.cat==s).length})</button>`).join('')}</div>
   <div class="vgrid"><nav class="vlist" aria-label="Speed tricks">${CATS.filter(c=>list.some(x=>x.cat==c)).map(c=>`<h3>${c}</h3>${list.filter(x=>x.cat==c).map(x=>`<a href="#trick-${x.id}" class="${x==v?'on':''}">${x.t}<small>${x.src}</small></a>`).join('')}`).join('')}</nav>
   <article class="card"><p class="meta" style="--pc:var(--p4)">${v.cat}. Source: ${v.src}</p><h2>${v.t}</h2>${v.sutra?`<p class="sutra">${v.sutra}: "${v.mean}"</p>`:''}<p><b>Use it when:</b> ${v.when}</p>
   <form class="vin" id="vform">${v.inp.map((p,i)=>`<label for="vi${i}">${p[0]}<input id="vi${i}" type="number" value="${p[1]}" min="${p[2]}" max="${p[3]}" required></label>`).join('')}<button class="btn">Show the steps</button></form><p class="err" id="verr" aria-live="polite"></p>
@@ -228,7 +228,7 @@ function vedic(id){const fam=x=>x.src.includes(' and ')?x.src.split(' and '):[x.
   <div><h3>Ten solved examples</h3><div id="vex"></div></div>
   <div><h3>Speed drill</h3><div id="vquiz"></div></div></div></article></div>`;
   const play=vals=>film($('#vfilm'),narr(v.steps(...vals),THOOK[V.indexOf(v)%3],'Now type in your own numbers and try it!'));play(v.inp.map(p=>p[1]));
-  $('.chips').onclick=e=>{const s=e.target.dataset.src;if(s){vsrc=s;vedic(id)}};
+  $('.chips').onclick=e=>{const s=e.target.dataset.src;if(s){vsrc=s;vedic(s=='All'||VT[id]&&VT[id].cat==s?id:'')}};
   $('#vform').onsubmit=e=>{e.preventDefault();const vals=v.inp.map((p,i)=>Math.round(+$('#vi'+i).value)),er=$('#verr'),bad=v.inp.find((p,i)=>!(vals[i]>=p[2]&&vals[i]<=p[3]));
     if(bad){er.textContent=`${bad[0]} must be between ${mn(bad[2])} and ${cm(bad[3])}.`;return}
     const m=v.ok?v.ok(...vals):'';er.textContent=m;if(!m)play(vals)};
