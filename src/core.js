@@ -3,7 +3,7 @@
 const CONFIG={supabaseUrl:'',supabaseAnonKey:'',lang:'en'};
 /* recorded narration, filled in by build.py. For each voice language: f = MP3 names in audio/<lang>/, c = hash of the English line -> [file index, start second, length in seconds] */
 const AUDL={/*AUDL*/};
-const LNAME={en:'English',hi:'हिन्दी (Hindi)',te:'తెలుగు (Telugu)',ta:'தமிழ் (Tamil)'};
+const LNAME={en:'English',hi:'हिन्दी (Hindi)',te:'తెలుగు (Telugu)',ta:'தமிழ் (Tamil)',kn:'ಕನ್ನಡ (Kannada)'};
 const fnv=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
 const C={a:'#E23A60',b:'#0B8F6A',c:'#2468E8',d:'#7B43DB',s:'#FFC83A',i:'#1A2456',l:'#DCE5FA',m:'#4F5A88'};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
