@@ -47,7 +47,7 @@ function lesson(id){CUR_LESSON=id;const t=TOP[id],i=TOPICS.indexOf(t),pv=TOPICS[
    <div class="card scr"><h2>Worked example</h2><p class="exq">${t.ex[0]}</p><ol class="steps">${t.ex.slice(1).map(x=>`<li>${x}</li>`).join('')}</ol></div>
    ${extras?`<div class="two scr">${extras}</div>`:''}</section>
   <section class="step" data-p="3" hidden><div id="exs"></div></section>
-  <section class="step" data-p="4" hidden><div class="card scr" id="tutor"></div><div class="card scr"><h2>Five questions for your stars</h2><div id="quiz"></div></div><div class="card scr wzend"><div class="wzstick" id="wzstick"></div><h2>You finished this lesson. Where to next?</h2><div class="wzgo">${nx?`<a class="btn big" href="#learn-${nx.id}">Next lesson: ${nx.t}</a>`:''}<a class="btn" href="#home">Choose any lesson</a>${pv?`<a class="btn ghost" href="#learn-${pv.id}">Previous lesson: ${pv.t}</a>`:''}<button class="btn ghost" id="wzagain">Do this lesson again</button></div></section>
+  <section class="step" data-p="4" hidden><div class="card scr" id="tutor"></div><div class="card scr"><h2>Five questions for your stars</h2><div id="quiz"></div></div>${typeof MIX!='undefined'&&MIX[id]?`<div class="card scr"><h2>Mixed test: ${t.t.split(':')[0]} with what you already know</h2><p>Real test questions rarely use one idea at a time. Each question here needs two or three ideas together.</p><ol class="mx-how"><li>The small line above each question names the ideas it combines. Ask: <b>how do they connect?</b></li><li>Solve it in steps. The answer to one step feeds the next.</li><li>Check that your answer makes sense in the story.</li></ol><div id="mixq"></div></div>`:''}<div class="card scr wzend"><div class="wzstick" id="wzstick"></div><h2>You finished this lesson. Where to next?</h2><div class="wzgo">${nx?`<a class="btn big" href="#learn-${nx.id}">Next lesson: ${nx.t}</a>`:''}<a class="btn" href="#home">Choose any lesson</a>${pv?`<a class="btn ghost" href="#learn-${pv.id}">Previous lesson: ${pv.t}</a>`:''}<button class="btn ghost" id="wzagain">Do this lesson again</button></div></section>
   </div>
   <div class="wznav"><button class="btn ghost" id="sprev">Back</button><span class="sp"></span><button class="btn big" id="snext"></button></div></div>`;
   const sh=$('#starter');starter(sh,id);
@@ -72,7 +72,7 @@ function lesson(id){CUR_LESSON=id;const t=TOP[id],i=TOPICS.indexOf(t),pv=TOPICS[
   $('#sprev').onclick=()=>{if(c>0)go(s,c-1,true);else if(s>0)go(s-1,99,true)};
   $('#snext').onclick=()=>{if(c<scr(s).length-1)go(s,c+1,true);else if(s<4)go(s+1,0,true)};$('#wzagain').onclick=()=>go(0,0,true);
   P.seen[id]=1;P.last=id;if(sd)P.seen['st-'+sd.id]=1;saveP();showLv();
-  quiz($('#quiz'),G[id],{key:id,calc:t.ph>1,done:()=>{total();showLv()}});go(0,0,false)}
+  quiz($('#quiz'),G[id],{key:id,calc:t.ph>1,done:()=>{total();showLv()}});if($('#mixq'))quiz($('#mixq'),mixGen(id),{key:'mx-'+id,calc:t.ph>1,done:total});go(0,0,false)}
 {const _r3=route;route=function(){const on=entered&&/^#learn-/.test(location.hash);if(!on)CUR_LESSON=null;document.body.classList.toggle('inlesson',on);return _r3()}}
 /* ---------- Professor Pi teaches: he writes in chalk, walks to what he is talking about and points, asks, and cheers ---------- */
 if(typeof document!='undefined'){const st=document.createElement('style');st.textContent=`
